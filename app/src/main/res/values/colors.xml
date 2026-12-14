@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian_bg">#FF09090F</color>
+    <color name="card_surface">#FF12121C</color>
+    <color name="card_border">#FF27243D</color>
+    <color name="lavender_accent">#FF9D8DF1</color>
+    <color name="silver_text">#FFE2E8F0</color>
+    <color name="slate_secondary">#FF94A3B8</color>
+    <color name="emerald_online">#FF10B981</color>
+    <color name="crimson_stop">#FFEF4444</color>
+</resources>

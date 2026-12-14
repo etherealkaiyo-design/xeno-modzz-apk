@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">XENO MODZZ</string>
+    <string name="app_subtitle">FF / FF MAX / FF INDIA</string>
+    <string name="app_tagline">FF GLORY &amp; BR RANK AUTOMATION</string>
+    <string name="app_version">App Version : v1.0.0</string>
+    <string name="cd_crown_logo">Xeno Modzz Crown Emblem</string>
+    <string name="cd_anime_hero">Anime Character Backdrop</string>
+    <string name="cd_chibi_companion">Chibi Companion</string>
+    <string name="cd_account_avatar">Account Avatar</string>
+    <string name="cd_open_drawer">Open Navigation Drawer</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_back">Navigate Back</string>
+    <string name="cd_search">Search Accounts</string>
+    <string name="cd_delete_account">Delete Account</string>
+    <string name="cd_close_toast">Dismiss Notification</string>
+    <string name="cd_close_overlay">Close Mini Overlay</string>
+</resources>

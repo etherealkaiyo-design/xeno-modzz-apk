@@ -1,0 +1,6 @@
+{
+  "name": "XENO MODZZ",
+  "description": "FF Glory & BR Rank Automation companion dashboard with license verification, squad management, live console status, and support ticket submission.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
