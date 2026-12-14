@@ -39,8 +39,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 class XenoRepository(
     private val context: Context,
@@ -66,22 +64,20 @@ class XenoRepository(
 
     suspend fun syncServerConfigFromFirebase(): String? = withContext(Dispatchers.IO) {
         try {
-            val snapshot = withTimeoutOrNull(4500L) {
-                suspendCancellableCoroutine { cont ->
+            val remoteUrl = withTimeoutOrNull(4500L) {
+                suspendCancellableCoroutine<String?> { cont ->
                     FirebaseFirestore.getInstance()
                         .collection("config")
                         .document("server")
                         .get()
                         .addOnSuccessListener { doc ->
-                            if (cont.isActive) cont.resume(doc)
+                            if (cont.isActive) cont.resumeWith(Result.success(doc?.getString("base_url")?.trim()))
                         }
-                        .addOnFailureListener { e ->
-                            if (cont.isActive) cont.resumeWithException(e)
+                        .addOnFailureListener {
+                            if (cont.isActive) cont.resumeWith(Result.success(null))
                         }
                 }
-            } ?: return@withContext null
-
-            val remoteUrl = snapshot.getString("base_url")?.trim()
+            }
             if (!remoteUrl.isNullOrBlank() && NetworkClient.isValidHttpsUrl(remoteUrl)) {
                 NetworkClient.updateBaseUrl(remoteUrl)
                 return@withContext NetworkClient.currentBaseUrl()
