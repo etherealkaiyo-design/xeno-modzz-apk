@@ -32,10 +32,15 @@ import com.example.network.TamperReportResponse
 import com.example.network.VerifyKeyRequest
 import com.example.network.VerifyKeyResponse
 import com.example.security.SecurityCheck
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class XenoRepository(
     private val context: Context,
@@ -56,7 +61,35 @@ class XenoRepository(
     )
 
     private fun isPlaceholderHost(): Boolean {
-        return BuildConfig.BASE_URL.contains("api.xenomodzz.example.com", ignoreCase = true)
+        return NetworkClient.currentBaseUrl().contains("api.xenomodzz.example.com", ignoreCase = true)
+    }
+
+    suspend fun syncServerConfigFromFirebase(): String? = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = withTimeoutOrNull(4500L) {
+                suspendCancellableCoroutine { cont ->
+                    FirebaseFirestore.getInstance()
+                        .collection("config")
+                        .document("server")
+                        .get()
+                        .addOnSuccessListener { doc ->
+                            if (cont.isActive) cont.resume(doc)
+                        }
+                        .addOnFailureListener { e ->
+                            if (cont.isActive) cont.resumeWithException(e)
+                        }
+                }
+            } ?: return@withContext null
+
+            val remoteUrl = snapshot.getString("base_url")?.trim()
+            if (!remoteUrl.isNullOrBlank() && NetworkClient.isValidHttpsUrl(remoteUrl)) {
+                NetworkClient.updateBaseUrl(remoteUrl)
+                return@withContext NetworkClient.currentBaseUrl()
+            }
+            null
+        } catch (_: Throwable) {
+            null
+        }
     }
 
     private fun api(certSha256: String, assetDigest: String) =
@@ -76,6 +109,9 @@ class XenoRepository(
             return@withContext Result.failure(
                 IllegalArgumentException("Enter a valid key (e.g. XENO-XXXX-XXXX)")
             )
+        }
+        if (isPlaceholderHost()) {
+            syncServerConfigFromFirebase()
         }
         try {
             val response = api(certSha256, assetDigest).verifyKey(

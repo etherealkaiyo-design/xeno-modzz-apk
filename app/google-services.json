@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "56114914907",
+    "project_id": "xeno-modzz",
+    "storage_bucket": "xeno-modzz.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:56114914907:android:f97e4a75e723c07885417e",
+        "android_client_info": {
+          "package_name": "com.aistudio.xenomodzz.kxmzqr"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQTt1m_IseE0LYNpsnFKAdTQLzRerAeWg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

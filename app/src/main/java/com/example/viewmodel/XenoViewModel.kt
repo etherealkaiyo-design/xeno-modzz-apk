@@ -182,6 +182,7 @@ class XenoViewModel(application: Application) : AndroidViewModel(application) {
                     isPermanentlyBlocked = session.isPermanentlyBlocked
                 )
             }
+            repository.syncServerConfigFromFirebase()
             runIntegrityCheck()
             if (session.isActivated && !session.isPermanentlyBlocked) {
                 refreshInitialData(session.isAdmin)

@@ -17,19 +17,37 @@ object NetworkClient {
     @Volatile
     private var cachedService: ApiService? = null
 
+    @Volatile
+    private var dynamicBaseUrl: String? = null
+
     private val moshi: Moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
         .build()
 
     fun isValidHttpsUrl(url: String): Boolean {
         val trimmed = url.trim()
-        return trimmed.startsWith("https://", ignoreCase = true) && trimmed.length > 8
+        return (trimmed.startsWith("https://", ignoreCase = true) || trimmed.startsWith("http://", ignoreCase = true)) && trimmed.length > 8
     }
 
     private fun normalizedHardcodedBaseUrl(): String {
         val raw = BuildConfig.BASE_URL.trim()
-        require(isValidHttpsUrl(raw)) { "Hardcoded BuildConfig.BASE_URL must use HTTPS." }
+        require(isValidHttpsUrl(raw)) { "Invalid BuildConfig.BASE_URL." }
         return if (raw.endsWith("/")) raw else "$raw/"
+    }
+
+    fun currentBaseUrl(): String {
+        return dynamicBaseUrl ?: normalizedHardcodedBaseUrl()
+    }
+
+    @Synchronized
+    fun updateBaseUrl(newUrl: String?) {
+        val trimmed = newUrl?.trim().orEmpty()
+        if (!isValidHttpsUrl(trimmed)) return
+        val normalized = if (trimmed.endsWith("/")) trimmed else "$trimmed/"
+        if (normalized != dynamicBaseUrl) {
+            dynamicBaseUrl = normalized
+            cachedService = null
+        }
     }
 
     @Synchronized
@@ -41,7 +59,7 @@ object NetworkClient {
         val existing = cachedService
         if (existing != null) return existing
 
-        val baseUrl = normalizedHardcodedBaseUrl()
+        val baseUrl = currentBaseUrl()
 
         val headerInterceptor = Interceptor { chain ->
             val request = chain.request().newBuilder()
@@ -58,7 +76,7 @@ object NetworkClient {
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
-            .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
+            .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.CLEARTEXT))
             .addInterceptor(headerInterceptor)
 
         val pinHost = BuildConfig.CERT_PIN_HOST.trim()
