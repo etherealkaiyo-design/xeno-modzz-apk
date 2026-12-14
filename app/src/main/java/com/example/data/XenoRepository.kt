@@ -35,7 +35,6 @@ import com.example.security.SecurityCheck
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
@@ -64,20 +63,18 @@ class XenoRepository(
 
     suspend fun syncServerConfigFromFirebase(): String? = withContext(Dispatchers.IO) {
         try {
-            val remoteUrl = withTimeoutOrNull(4500L) {
-                suspendCancellableCoroutine<String?> { cont ->
-                    FirebaseFirestore.getInstance()
-                        .collection("config")
-                        .document("server")
-                        .get()
-                        .addOnSuccessListener { doc ->
-                            if (cont.isActive) cont.resumeWith(Result.success(doc?.getString("base_url")?.trim()))
-                        }
-                        .addOnFailureListener {
-                            if (cont.isActive) cont.resumeWith(Result.success(null))
-                        }
+            val deferred = kotlinx.coroutines.CompletableDeferred<String?>()
+            FirebaseFirestore.getInstance()
+                .collection("config")
+                .document("server")
+                .get()
+                .addOnSuccessListener { doc ->
+                    deferred.complete(doc?.getString("base_url")?.trim())
                 }
-            }
+                .addOnFailureListener {
+                    deferred.complete(null)
+                }
+            val remoteUrl = withTimeoutOrNull(4500L) { deferred.await() }
             if (!remoteUrl.isNullOrBlank() && NetworkClient.isValidHttpsUrl(remoteUrl)) {
                 NetworkClient.updateBaseUrl(remoteUrl)
                 return@withContext NetworkClient.currentBaseUrl()
